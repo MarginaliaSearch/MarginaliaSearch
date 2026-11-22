@@ -33,20 +33,12 @@ public class StackExchangeXmlPostReader {
     private static final QName bodyName = new QName("Body");
     private static final QName tagsName = new QName("Tags");
     private static final QName creationDateName = new QName("CreationDate");
-    private static final QName score = new QName("Score");
     private static final QName parentId = new QName("ParentId");
     private static final QName postTypeId = new QName("PostTypeId");
 
     private static StackExchangePost parseEvent(XMLEvent event) {
         var startEvent = event.asStartElement();
         if (!"row".equals(startEvent.getName().getLocalPart()))
-            return null;
-
-        var scoreAttribute = startEvent.getAttributeByName(score);
-        if (scoreAttribute == null)
-            return null;
-        int score = Integer.parseInt(scoreAttribute.getValue());
-        if (score < 1)
             return null;
 
         var titleAttribute = startEvent.getAttributeByName(titleName);
@@ -68,6 +60,10 @@ public class StackExchangeXmlPostReader {
         if (postTypeIdAttribute == null)
             return null;
         int postTypeId = Integer.parseInt(postTypeIdAttribute.getValue());
+
+        // Tag wikis and other post types do not belong under /questions/ URLs.
+        if (postTypeId != 1 && postTypeId != 2)
+            return null;
 
         var bodyAttribute = startEvent.getAttributeByName(bodyName);
         if (bodyAttribute == null)

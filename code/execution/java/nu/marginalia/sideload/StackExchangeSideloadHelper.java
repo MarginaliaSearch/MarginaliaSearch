@@ -95,7 +95,7 @@ public class StackExchangeSideloadHelper {
         // Stackoverflow is special, because it has one 7z file per site
         // (we only want Posts)
         if (fileName.equals("stackoverflow.com-Posts.7z")) {
-            return Optional.of("www.stackoverflow.com");
+            return Optional.of("stackoverflow.com");
         } else if (fileName.startsWith("stackoverflow.com-")) {
             return Optional.empty();
         }
