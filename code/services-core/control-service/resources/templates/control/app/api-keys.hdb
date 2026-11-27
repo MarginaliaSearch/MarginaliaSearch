@@ -62,5 +62,20 @@
     </table>
 </div>
 </body>
+<script>
+    document.getElementById("name").addEventListener("paste", (event) => {
+        const text = event.clipboardData.getData("text/plain");
+        const match = text.match(/^([^<>]+)<\s*([^<>\s@]+@[^<>\s@]+)\s*>\s*$/);
+        
+        if (!match || !match[1].trim()) {
+            return;
+        }
+
+        event.preventDefault();
+        event.currentTarget.value = match[1].trim();
+
+        document.getElementById("email").value = match[2];
+    });
+</script>
 {{> control/partials/foot-includes }}
 </html>
