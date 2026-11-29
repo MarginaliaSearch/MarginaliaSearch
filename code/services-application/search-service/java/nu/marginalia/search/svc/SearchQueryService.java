@@ -104,6 +104,11 @@ public class SearchQueryService {
                 false,
                 Objects.requireNonNullElse(page,1));
 
+        int siteTermCount = countSiteTerms(query);
+        if (siteTermCount >= 3) {
+            return new MapModelAndView("unavailable.jte");
+        }
+
         return doSearch(parameters, context);
     }
 
@@ -123,6 +128,11 @@ public class SearchQueryService {
             @FormParam Integer page,
             Context context
     ) {
+        int siteTermCount = countSiteTerms(query);
+        if (siteTermCount >= 3) {
+            return new MapModelAndView("unavailable.jte");
+        }
+
         CompiledSearchFilterSpec filter;
         try {
             filter = filterSpecCache.get(filterSpec,
@@ -157,7 +167,24 @@ public class SearchQueryService {
         return doSearch(parameters, context);
     }
 
-    private final ModelAndView<?> doSearch(SearchParameters parameters, Context context) {
+    private int countSiteTerms(String query) {
+        int count = 0;
+        int start = 0;
+        while (start < query.length()) {
+            start = query.indexOf("site:", start);
+            if (start == -1) {
+                break;
+            }
+            else {
+                ++count;
+                ++start;
+            }
+        }
+        return count;
+    }
+
+
+    private ModelAndView<?> doSearch(SearchParameters parameters, Context context) {
 
         var interceptResult = scrapeStopperInterceptor.intercept(
                 "SE",
