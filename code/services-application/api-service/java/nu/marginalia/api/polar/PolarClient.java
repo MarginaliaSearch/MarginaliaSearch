@@ -44,8 +44,8 @@ public class PolarClient {
     private ConcurrentHashMap<String, Long> apiOveruseForPeriod = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String, Long> siteInfoOveruseForPeriod = new ConcurrentHashMap<>();
 
-    private final Executor virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
-    private final ScheduledFuture<?> revalidationJob;
+    private final ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ScheduledExecutorService revalidationExecutor;
 
     @Inject
     public PolarClient(
@@ -65,7 +65,7 @@ public class PolarClient {
             this.isAvilable = false;
             this.overuseMeterId = null;
             this.siteInfoOveruseMeterId = null;
-            this.revalidationJob = null;
+            this.revalidationExecutor = null;
         }
         else {
             logger.info("Polar integration enabled!");
@@ -94,7 +94,8 @@ public class PolarClient {
                 this.isAvilable = true;
             }
 
-            revalidationJob = Executors.newScheduledThreadPool(1).scheduleWithFixedDelay(
+            revalidationExecutor = Executors.newScheduledThreadPool(1);
+            revalidationExecutor.scheduleWithFixedDelay(
                     this::revalidateKeys,
                     1,
                     1,
@@ -435,8 +436,13 @@ public class PolarClient {
     }
 
     public void stop() {
-        revalidationJob.cancel(true);
-        client.shutdownNow();
+        if (revalidationExecutor != null) {
+            revalidationExecutor.shutdownNow();
+        }
+        if (client != null) {
+            client.shutdownNow();
+        }
+        virtualExecutor.shutdownNow();
     }
 }
 
