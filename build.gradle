@@ -1,13 +1,13 @@
 plugins {
     id 'java'
-    id("org.jetbrains.gradle.plugin.idea-ext") version "1.4.1"
-    id "me.champeau.jmh" version "0.7.3"
-    id 'com.gradleup.shadow' version "9.6.1"
+    alias(libs.plugins.idea.ext)
+    alias(libs.plugins.jmh)
+    alias(libs.plugins.shadow)
 
     // This is a workaround for a bug in the Jib plugin that causes it to stall randomly
     // https://github.com/GoogleContainerTools/jib/issues/3347
-    id 'com.google.cloud.tools.jib' version '3.5.4' apply(false)
-    id 'com.adarshr.test-logger' version '4.0.0'
+    alias(libs.plugins.jib) apply(false)
+    alias(libs.plugins.test.logger)
 }
 
 group 'marginalia'
@@ -55,7 +55,7 @@ subprojects.forEach {it ->
     }
 
     it.plugins.withId('java') { _ ->
-        it.dependencies.add('implementation', it.dependencies.platform('io.netty:netty-bom:4.2.18.Final'))
+        it.dependencies.add('implementation', it.dependencies.platform('io.netty:netty-bom:4.2.22.Final'))
     }
 
 }
@@ -66,7 +66,6 @@ ext {
 
     dockerImageTag='latest'
     dockerImageRegistry='marginalia'
-    jibVersion = '3.5.4'
 }
 
 project(':third-party:slop') {

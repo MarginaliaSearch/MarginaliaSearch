@@ -1,12 +1,12 @@
 plugins {
     id 'java'
-    id 'io.freefair.sass-base' version '9.5.0'
-    id 'io.freefair.sass-java' version '9.5.0'
+    alias(libs.plugins.sass.base)
+    alias(libs.plugins.sass.java)
     id 'application'
-    id 'com.gradleup.shadow'
+    alias(libs.plugins.shadow)
     id 'jvm-test-suite'
 
-    id 'com.google.cloud.tools.jib' version '3.5.4'
+    alias(libs.plugins.jib)
 }
 
 application {

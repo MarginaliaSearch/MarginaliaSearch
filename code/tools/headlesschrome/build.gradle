@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'application'
-    id 'com.gradleup.shadow'
+    alias(libs.plugins.shadow)
     id 'jvm-test-suite'
 }
 

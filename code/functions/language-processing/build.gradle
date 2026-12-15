@@ -1,9 +1,9 @@
 plugins {
     id 'java'
     id 'jvm-test-suite'
-    id 'gg.jte.gradle' version '3.2.4'
+    alias(libs.plugins.jte)
     id 'application'
-    id 'com.gradleup.shadow'
+    alias(libs.plugins.shadow)
 }
 
 java {

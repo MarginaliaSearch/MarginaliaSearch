@@ -5,8 +5,8 @@
  * when applied to subprojects from the root project, this has to be done in each subproject.
  * */
 apply plugin: 'java'
-apply plugin: 'com.adarshr.test-logger'
-apply plugin: 'com.gradleup.shadow'
+apply plugin: libs.plugins.test.logger.get().pluginId
+apply plugin: libs.plugins.shadow.get().pluginId
 apply plugin: 'application'
 
 test {

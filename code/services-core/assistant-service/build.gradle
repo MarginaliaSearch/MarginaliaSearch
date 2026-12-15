@@ -2,9 +2,9 @@ plugins {
     id 'java'
 
     id 'application'
-    id 'com.gradleup.shadow'
+    alias(libs.plugins.shadow)
     id 'jvm-test-suite'
-    id 'com.google.cloud.tools.jib' version '3.5.4'
+    alias(libs.plugins.jib)
 }
 
 application {

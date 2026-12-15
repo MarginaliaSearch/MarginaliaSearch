@@ -114,7 +114,7 @@ if (!file('third-party/slop/build.gradle').isFile()) {
 include 'third-party:slop'
 
 ext {
-    joobyVersion = '4.5.4'
+    joobyVersion = '4.6.0'
 }
 
 dependencyResolutionManagement {
@@ -142,26 +142,41 @@ dependencyResolutionManagement {
 
     versionCatalogs {
         libs {
-            version('bouncycastle', '1.86')
-            version('flyway', '13.6.0')
-            plugin('flyway', 'org.flywaydb.flyway').versionRef('flyway')
+            version('bouncycastle', '1.87')
+            version('flyway', '13.14.0')
+            version('grpc', '1.86.0')
+            version('jte', '3.2.5')
+            version('protobuf', '4.37.0')
+            version('sass', '9.8.3')
 
-            library('mariadb-client', 'org.mariadb.jdbc', 'mariadb-java-client').version('3.5.10')
+            plugin('download', 'de.undercouch.download').version('5.7.0')
+            plugin('flyway', 'org.flywaydb.flyway').versionRef('flyway')
+            plugin('idea-ext', 'org.jetbrains.gradle.plugin.idea-ext').version('1.4.1')
+            plugin('jib', 'com.google.cloud.tools.jib').version('3.5.6')
+            plugin('jmh', 'me.champeau.jmh').version('0.7.4')
+            plugin('jte', 'gg.jte.gradle').versionRef('jte')
+            plugin('protobuf', 'com.google.protobuf').version('0.10.1')
+            plugin('sass-base', 'io.freefair.sass-base').versionRef('sass')
+            plugin('sass-java', 'io.freefair.sass-java').versionRef('sass')
+            plugin('shadow', 'com.gradleup.shadow').version('9.6.1')
+            plugin('test-logger', 'com.adarshr.test-logger').version('4.0.0')
+
+            library('mariadb-client', 'org.mariadb.jdbc', 'mariadb-java-client').version('3.5.11')
             library('hikaricp', 'com.zaxxer:HikariCP:7.1.0')
 
             library('guice', 'com.google.inject', 'guice').version('7.0.0')
-            library('guava', 'com.google.guava', 'guava').version('33.7.1-jre')
-            library('protobuf', 'com.google.protobuf', 'protobuf-java').version('4.36.1')
-            library('grpc-protobuf', 'io.grpc', 'grpc-protobuf').version('1.84.0')
-            library('grpc-stub', 'io.grpc', 'grpc-stub').version('1.84.0')
-            library('grpc-inprocess', 'io.grpc', 'grpc-inprocess').version('1.84.0')
-            library('grpc-netty', 'io.grpc', 'grpc-netty').version('1.84.0')
+            library('guava', 'com.google.guava', 'guava').version('33.8.0-jre')
+            library('protobuf', 'com.google.protobuf', 'protobuf-java').versionRef('protobuf')
+            library('grpc-protobuf', 'io.grpc', 'grpc-protobuf').versionRef('grpc')
+            library('grpc-stub', 'io.grpc', 'grpc-stub').versionRef('grpc')
+            library('grpc-inprocess', 'io.grpc', 'grpc-inprocess').versionRef('grpc')
+            library('grpc-netty', 'io.grpc', 'grpc-netty').versionRef('grpc')
 
-            library('prometheus', 'io.prometheus', 'prometheus-metrics-core').version('1.8.0')
-            library('prometheus-server', 'io.prometheus', 'prometheus-metrics-exporter-httpserver').version('1.8.0')
-            library('prometheus-jvm', 'io.prometheus', 'prometheus-metrics-instrumentation-jvm').version('1.8.0')
+            library('prometheus', 'io.prometheus', 'prometheus-metrics-core').version('1.10.0')
+            library('prometheus-server', 'io.prometheus', 'prometheus-metrics-exporter-httpserver').version('1.10.0')
+            library('prometheus-jvm', 'io.prometheus', 'prometheus-metrics-instrumentation-jvm').version('1.10.0')
 
-            library('slf4j.api', 'org.slf4j', 'slf4j-api').version('2.0.19')
+            library('slf4j.api', 'org.slf4j', 'slf4j-api').version('2.0.20')
 
             library('log4j.api', 'org.apache.logging.log4j', 'log4j-api').version('2.26.1')
             library('log4j.core', 'org.apache.logging.log4j', 'log4j-core').version('2.26.1')
@@ -174,78 +189,78 @@ dependencyResolutionManagement {
             library('trove', 'net.sf.trove4j', 'trove4j').version('3.0.3')
             library('fastutil', 'it.unimi.dsi', 'fastutil').version('8.5.19')
 
-            library('duckdb', 'org.duckdb', 'duckdb_jdbc').version('1.5.5.1')
+            library('duckdb', 'org.duckdb', 'duckdb_jdbc').version('1.5.6.0')
 
             library('jwarc', 'org.netpreserve', 'jwarc').version('0.37.0')
 
 
-            library('httpcore', 'org.apache.httpcomponents.core5','httpcore5').version('5.4.3')
-            library('httpclient', 'org.apache.httpcomponents.client5','httpclient5').version('5.6.4')
+            library('httpcore', 'org.apache.httpcomponents.core5','httpcore5').version('5.5.1')
+            library('httpclient', 'org.apache.httpcomponents.client5','httpclient5').version('5.6.6')
             library('commons.net', 'commons-net','commons-net').version('3.13.0')
-            library('commons.lang3', 'org.apache.commons','commons-lang3').version('3.20.0')
+            library('commons.lang3', 'org.apache.commons','commons-lang3').version('3.22.0')
             library('commons.compress','org.apache.commons','commons-compress').version('1.28.0')
             library('commons.io','commons-io','commons-io').version('2.22.0')
-            library('commons.codec', 'commons-codec', 'commons-codec').version('1.22.1')
+            library('commons.codec', 'commons-codec', 'commons-codec').version('1.23.0')
 
             library('bouncycastle.provider', 'org.bouncycastle', 'bcprov-jdk18on').versionRef('bouncycastle')
             library('bouncycastle.pkix', 'org.bouncycastle', 'bcpkix-jdk18on').versionRef('bouncycastle')
-            library('dnsjava', 'dnsjava', 'dnsjava').version('3.6.5')
+            library('dnsjava', 'dnsjava', 'dnsjava').version('3.7.1')
 
-            library('ffi','com.github.jnr','jnr-ffi').version('2.3.1')
+            library('ffi','com.github.jnr','jnr-ffi').version('2.3.7')
 
             library('crawlercommons', 'com.github.crawler-commons', 'crawler-commons').version('1.6')
 
-            library('stanford.corenlp','edu.stanford.nlp','stanford-corenlp').version('4.5.10')
-            library('opennlp','org.apache.opennlp','opennlp-tools').version('2.5.12')
+            library('stanford.corenlp','edu.stanford.nlp','stanford-corenlp').version('4.6.0')
+            library('opennlp','org.apache.opennlp','opennlp-tools').version('2.5.14')
             library('fasttext','com.github.vinhkhuc','jfasttext').version('0.5')
-            library('roaringbitmap','org.roaringbitmap','RoaringBitmap').version('1.6.23')
+            library('roaringbitmap','org.roaringbitmap','RoaringBitmap').version('1.6.32')
             library('opencsv','com.opencsv','opencsv').version('5.12.0')
-            library('bucket4j','com.bucket4j','bucket4j_jdk17-core').version('8.19.0')
+            library('bucket4j','com.bucket4j','bucket4j_jdk17-core').version('8.23.0')
 
-            library('gson','com.google.code.gson','gson').version('2.14.0')
-            library('jackson.bom', 'com.fasterxml.jackson', 'jackson-bom').version('2.22.2')
+            library('gson','com.google.code.gson','gson').version('2.15.0')
+            library('jackson.bom', 'com.fasterxml.jackson', 'jackson-bom').version('2.23.1')
             library('gson-type-adapter','com.github.Marcono1234','gson-record-type-adapter-factory').version('0.3.0')
 
-            library('zstd','com.github.luben','zstd-jni').version('1.5.7-16')
-            library('lz4','at.yawk.lz4','lz4-java').version('1.11.2')
-            library('xz','org.tukaani','xz').version('1.12')
+            library('zstd','com.github.luben','zstd-jni').version('1.6.0-2')
+            library('lz4','at.yawk.lz4','lz4-java').version('1.16.0')
+            library('xz','org.tukaani','xz').version('1.13')
 
             library('flyway.core','org.flywaydb','flyway-core').versionRef('flyway')
             library('flyway.mysql','org.flywaydb','flyway-mysql').versionRef('flyway')
 
-            library('jsoup','org.jsoup','jsoup').version('1.23.2')
+            library('jsoup','org.jsoup','jsoup').version('1.24.1')
             library('snakeyaml','org.yaml','snakeyaml').version('2.7')
 
             library('junit.bom', 'org.junit', 'junit-bom').version('6.1.3')
             library('junit.jupiter','org.junit.jupiter','junit-jupiter-api').version('6.1.3')
             library('junit.jupiter.engine','org.junit.jupiter','junit-jupiter-engine').version('6.1.3')
-            library('mockito','org.mockito','mockito-junit-jupiter').version('5.23.0')
+            library('mockito','org.mockito','mockito-junit-jupiter').version('5.25.0')
 
             library('testcontainers.bom', 'org.testcontainers', 'testcontainers-bom').version('2.0.5')
             // Module versions are supplied by the Testcontainers BOM.
             library('testcontainers.mariadb', 'org.testcontainers', 'testcontainers-mariadb').withoutVersion()
             library('testcontainers.junit', 'org.testcontainers', 'testcontainers-junit-jupiter').withoutVersion()
 
-            library('selenium.chrome','org.seleniumhq.selenium','selenium-chrome-driver').version('4.49.0')
-            library('selenium.java','org.seleniumhq.selenium','selenium-java').version('4.49.0')
+            library('selenium.chrome','org.seleniumhq.selenium','selenium-chrome-driver').version('4.55.0')
+            library('selenium.java','org.seleniumhq.selenium','selenium-java').version('4.55.0')
 
-            library('handlebars','com.github.jknack','handlebars').version('4.5.4')
+            library('handlebars','com.github.jknack','handlebars').version('4.6.1')
             library('handlebars.markdown','com.github.jknack','handlebars-markdown').version('4.2.1')
 
-            library('sqlite','org.xerial','sqlite-jdbc').version('3.53.4.0')
+            library('sqlite','org.xerial','sqlite-jdbc').version('3.55.0.0')
             library('javax.annotation','javax.annotation','javax.annotation-api').version('1.3.2')
 
             library('curator-framework', 'org.apache.curator','curator-framework').version('5.9.0')
             library('curator-recipes', 'org.apache.curator','curator-recipes').version('5.9.0')
-            library('zookeeper', 'org.apache.zookeeper', 'zookeeper').version('3.9.5')
+            library('zookeeper', 'org.apache.zookeeper', 'zookeeper').version('3.10.0')
 
             library('jooby-netty','io.jooby','jooby-netty').version(joobyVersion)
             library('jooby-jte','io.jooby','jooby-jte').version(joobyVersion)
             library('jooby-apt','io.jooby','jooby-apt').version(joobyVersion)
             library('jooby-test','io.jooby','jooby-test').version(joobyVersion)
 
-            library('wiremock', 'org.wiremock','wiremock').version('3.13.2')
-            library('jte','gg.jte','jte').version('3.2.4')
+            library('wiremock', 'org.wiremock','wiremock').version('3.13.3')
+            library('jte','gg.jte','jte').versionRef('jte')
 
             library('pdfbox', 'org.apache.pdfbox', 'pdfbox').version('3.0.8')
 
