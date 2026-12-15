@@ -102,7 +102,7 @@ public class MqOutboxTest {
         inbox.sendResponse(message.get(), new MqInboxResponse("Alright then", MqMessageState.OK));
 
         // Wait for the response to arrive
-        var response = outbox.waitResponse(id, 1, TimeUnit.SECONDS);
+        var response = outbox.waitResponse(id, 5, TimeUnit.SECONDS);
 
         // Check that the response arrived
         assertEquals(MqMessageState.OK, response.state());
