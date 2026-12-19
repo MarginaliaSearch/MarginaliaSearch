@@ -22,7 +22,7 @@ public class PolarModule extends AbstractModule {
         PolarClient polarClientInstance = new PolarClient(baseUri, accessToken, orgId);
         bind(PolarClient.class).toInstance(polarClientInstance);
 
-        if (polarClientInstance.isAvilable()) {
+        if (polarClientInstance.isConfigured()) {
             Map<String, PolarBenefit> benefitsMap = new HashMap<>();
 
             addBenefit(benefitsMap, "api.polar.tierNcId",

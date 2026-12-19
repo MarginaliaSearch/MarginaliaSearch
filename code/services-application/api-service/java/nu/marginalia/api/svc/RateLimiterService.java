@@ -14,6 +14,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 @Singleton
@@ -26,6 +27,7 @@ public class RateLimiterService {
     private final ConcurrentHashMap<ApiLicense, RateLimiter> siteInfoPerDayLimiters = new ConcurrentHashMap<>();
 
     private final PolarClient polarClient;
+    private final ScheduledExecutorService reportingExecutor;
 
 
     private volatile ConcurrentHashMap<ApiLicense, Integer> overuse = new ConcurrentHashMap<>();
@@ -41,15 +43,28 @@ public class RateLimiterService {
 
     @Inject
     public RateLimiterService(PolarClient polarClient) {
-        this.polarClient = polarClient;
+        this(polarClient, polarClient.isConfigured() ? Executors.newScheduledThreadPool(1) : null);
+    }
 
-        if (polarClient.isAvilable()) {
-            Executors.newScheduledThreadPool(1)
-                    .scheduleWithFixedDelay(this::reportUsage, 1, 5, TimeUnit.MINUTES);
+    /** For testing */
+    RateLimiterService(PolarClient polarClient, ScheduledExecutorService reportingExecutor) {
+        this.polarClient = polarClient;
+        this.reportingExecutor = reportingExecutor;
+
+        if (polarClient.isConfigured()) {
+            reportingExecutor.scheduleWithFixedDelay(this::reportUsage, 1, 5, TimeUnit.MINUTES);
+        }
+    }
+
+    public void stop() {
+        if (reportingExecutor != null) {
+            reportingExecutor.shutdownNow();
         }
     }
 
     public void reportUsage() {
+        if (!polarClient.isReady()) return;
+
         Instant snapshotTime = Instant.now();
 
         var currentUse = use;

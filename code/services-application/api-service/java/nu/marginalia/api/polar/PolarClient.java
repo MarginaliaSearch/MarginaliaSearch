@@ -35,9 +35,9 @@ public class PolarClient {
     private final Gson gson = GsonFactory.get();
     private static final Logger logger = LoggerFactory.getLogger(PolarClient.class);
 
-    private final boolean isAvilable;
-    private final String overuseMeterId;
-    private final String siteInfoOveruseMeterId;
+    private final boolean configured;
+    private record MeterIds(String overuse, String siteInfoOveruse) {}
+    private volatile MeterIds meterIds = new MeterIds(null, null);
 
     private ConcurrentHashMap<String, PolarLicenseKey> licenses = new ConcurrentHashMap<>();
     private ConcurrentHashMap<String, PolarSubscription> subcriptions = new ConcurrentHashMap<>();
@@ -45,7 +45,7 @@ public class PolarClient {
     private ConcurrentHashMap<String, Long> siteInfoOveruseForPeriod = new ConcurrentHashMap<>();
 
     private final ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
-    private final ScheduledExecutorService revalidationExecutor;
+    private final ScheduledExecutorService scheduledExecutor;
 
     @Inject
     public PolarClient(
@@ -54,48 +54,35 @@ public class PolarClient {
             @Named("polar-org-id") String orgId
     )
     {
+        this(baseUri, accessToken, orgId, null, null);
+    }
+
+    PolarClient(String baseUri, String accessToken, String orgId,
+                HttpClient client, ScheduledExecutorService scheduledExecutor) {
         this.baseUri = baseUri;
         this.accessToken = accessToken;
         this.orgId = orgId;
+        this.configured = accessToken != null && baseUri != null && orgId != null;
 
-        if (accessToken == null || baseUri == null || orgId == null) {
+        if (!configured) {
             logger.error("Missing credentials for polar.sh integration, disabling");
 
             this.client = null;
-            this.isAvilable = false;
-            this.overuseMeterId = null;
-            this.siteInfoOveruseMeterId = null;
-            this.revalidationExecutor = null;
+            this.scheduledExecutor = null;
         }
         else {
-            logger.info("Polar integration enabled!");
+            logger.info("Polar integration configured, initializing");
 
-            this.client = java.net.http.HttpClient.newBuilder()
+            this.client = client != null ? client : HttpClient.newBuilder()
                     .executor(virtualExecutor)
                     .build();
 
-            var overuseMeterIdMaybe = fetchMeterId("API Daily Limit Excess");
-            var siteInfoOveruseMeterIdMaybe = fetchMeterId("API Site Info Excess");
-            if (overuseMeterIdMaybe.isEmpty()) {
-                logger.error("Could not fetch daily API limit excess meter ID");
-                this.overuseMeterId = null;
-                this.siteInfoOveruseMeterId = null;
-                this.isAvilable = false;
-            }
-            else if (siteInfoOveruseMeterIdMaybe.isEmpty()) {
-                logger.warn("Could not fetch site info excess meter ID, site info billing disabled");
-                this.overuseMeterId = overuseMeterIdMaybe.get();
-                this.siteInfoOveruseMeterId = null;
-                this.isAvilable = true;
-            }
-            else {
-                this.overuseMeterId = overuseMeterIdMaybe.get();
-                this.siteInfoOveruseMeterId = siteInfoOveruseMeterIdMaybe.get();
-                this.isAvilable = true;
-            }
+            initializeMeters();
 
-            revalidationExecutor = Executors.newScheduledThreadPool(1);
-            revalidationExecutor.scheduleWithFixedDelay(
+            // Key revalidation sleeps between keys, so meter discovery needs its own worker.
+            this.scheduledExecutor = scheduledExecutor != null ? scheduledExecutor : Executors.newScheduledThreadPool(2);
+            this.scheduledExecutor.scheduleWithFixedDelay(this::initializeMeters, 30, 30, TimeUnit.SECONDS);
+            this.scheduledExecutor.scheduleWithFixedDelay(
                     this::revalidateKeys,
                     1,
                     1,
@@ -103,6 +90,42 @@ public class PolarClient {
             );
         }
 
+    }
+
+    private void initializeMeters() {
+        MeterIds current = meterIds;
+        if (current.overuse() != null && current.siteInfoOveruse() != null) return;
+
+        String overuse = current.overuse();
+        String siteInfoOveruse = current.siteInfoOveruse();
+
+        try {
+            if (overuse == null) {
+                overuse = fetchMeterId("API Daily Limit Excess").orElse(null);
+            }
+            if (siteInfoOveruse == null) {
+                siteInfoOveruse = fetchMeterId("API Site Info Excess").orElse(null);
+            }
+        }
+        catch (RuntimeException ex) {
+            logger.error("Error initializing Polar meters, will retry", ex);
+        }
+
+        meterIds = new MeterIds(overuse, siteInfoOveruse);
+
+        if (overuse == null) {
+            logger.warn("Could not fetch daily API limit excess meter ID, retrying in 30 seconds");
+        }
+        else if (current.overuse() == null) {
+            logger.info("Polar integration ready");
+        }
+
+        if (siteInfoOveruse == null) {
+            logger.warn("Could not fetch site info excess meter ID, retrying in 30 seconds");
+        }
+        else if (current.siteInfoOveruse() == null) {
+            logger.info("Polar site info billing ready");
+        }
     }
 
     private HttpRequest.Builder requestBuilder(URI uri) {
@@ -136,13 +159,17 @@ public class PolarClient {
         return new PolarClient(null, null, null);
     }
 
-    public boolean isAvilable() {
-        return isAvilable;
+    public boolean isConfigured() {
+        return configured;
+    }
+
+    public boolean isReady() {
+        return meterIds.overuse() != null;
     }
 
 
     public Optional<PolarLicenseKey> validateLicenseKey(String apiKey) {
-        if (!isAvilable)
+        if (!isReady())
             return Optional.empty();
 
         return Optional
@@ -186,7 +213,7 @@ public class PolarClient {
                 if (sub.isPresent()) {
                     subcriptions.put(apiKey, sub.get());
 
-                    var apiOveruse = fetchMeterReading(overuseMeterId, sub.get());
+                    var apiOveruse = fetchMeterReading(meterIds.overuse(), sub.get());
                     if (apiOveruse.isPresent()) {
                         apiOveruseForPeriod.putIfAbsent(apiKey, apiOveruse.getAsLong());
                     }
@@ -329,7 +356,8 @@ public class PolarClient {
     public void reportKeyUse(String apiKey, Instant snapshotTime,
                              int usage, int overusage,
                              int siteInfoUsage, int siteInfoOverusage) {
-        if (!isAvilable) return;
+        MeterIds meters = meterIds;
+        if (meters.overuse() == null) return;
         if (usage == 0 && overusage == 0 && siteInfoUsage == 0 && siteInfoOverusage == 0) return;
 
         PolarLicenseKey license = licenses.get(apiKey);
@@ -396,7 +424,7 @@ public class PolarClient {
             logger.error("Error in talking to polar API", ex);
         }
 
-        var meterUse = fetchMeterReading(overuseMeterId, subscription);
+        var meterUse = fetchMeterReading(meters.overuse(), subscription);
         if (meterUse.isPresent()) {
             apiOveruseForPeriod.put(apiKey, meterUse.getAsLong());
         }
@@ -405,8 +433,8 @@ public class PolarClient {
             apiOveruseForPeriod.merge(apiKey, (long) overusage, Long::sum);
         }
 
-        if (siteInfoOveruseMeterId != null) {
-            var siteInfoMeterUse = fetchMeterReading(siteInfoOveruseMeterId, subscription);
+        if (meters.siteInfoOveruse() != null) {
+            var siteInfoMeterUse = fetchMeterReading(meters.siteInfoOveruse(), subscription);
             if (siteInfoMeterUse.isPresent()) {
                 siteInfoOveruseForPeriod.put(apiKey, siteInfoMeterUse.getAsLong());
             }
@@ -436,8 +464,8 @@ public class PolarClient {
     }
 
     public void stop() {
-        if (revalidationExecutor != null) {
-            revalidationExecutor.shutdownNow();
+        if (scheduledExecutor != null) {
+            scheduledExecutor.shutdownNow();
         }
         if (client != null) {
             client.shutdownNow();

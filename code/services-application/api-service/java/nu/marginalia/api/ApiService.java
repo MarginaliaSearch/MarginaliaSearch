@@ -4,7 +4,9 @@ import com.google.inject.Inject;
 import io.jooby.*;
 import io.jooby.handler.Cors;
 import io.jooby.handler.CorsHandler;
+import nu.marginalia.api.polar.PolarClient;
 import nu.marginalia.api.svc.LicenseService;
+import nu.marginalia.api.svc.RateLimiterService;
 import nu.marginalia.api.svc.ResponseCache;
 import nu.marginalia.service.client.ServiceNotAvailableException;
 import nu.marginalia.service.discovery.property.ServicePartition;
@@ -19,6 +21,8 @@ import java.util.List;
 public class ApiService extends JoobyService {
     private final ResponseCache responseCache;
     private final LicenseService licenseService;
+    private final PolarClient polarClient;
+    private final RateLimiterService rateLimiterService;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -29,6 +33,8 @@ public class ApiService extends JoobyService {
     public ApiService(BaseServiceParams params,
                       ResponseCache responseCache,
                       LicenseService licenseService,
+                      PolarClient polarClient,
+                      RateLimiterService rateLimiterService,
                       ApiV1 apiV1,
                       ApiV2 apiV2
                       )
@@ -42,6 +48,8 @@ public class ApiService extends JoobyService {
 
         this.responseCache = responseCache;
         this.licenseService = licenseService;
+        this.polarClient = polarClient;
+        this.rateLimiterService = rateLimiterService;
 
         this.apiV1 = apiV1;
         this.apiV2 = apiV2;
@@ -50,6 +58,11 @@ public class ApiService extends JoobyService {
     @Override
     public void startJooby(Jooby jooby) {
         super.startJooby(jooby);
+
+        jooby.onStop(() -> {
+            rateLimiterService.stop();
+            polarClient.stop();
+        });
 
         jooby.setSessionStore(SessionStore.memory(Cookie.session("marginalia-session")));
 
