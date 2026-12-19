@@ -1,6 +1,7 @@
 package nu.marginalia.api.polar;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import jakarta.inject.Named;
@@ -142,13 +143,18 @@ public class PolarClient {
         List<String> keys = new ArrayList<>(licenses.keySet());
 
         for (var key : keys) {
-            fetchLicenseKey(key);
+            try {
+                fetchLicenseKey(key);
+            }
+            catch (PolarUnavailableException ex) {
+                logger.warn("Skipping Polar key revalidation while unavailable");
+            }
 
             try {
                 TimeUnit.SECONDS.sleep(5);
             }
             catch (InterruptedException ex) {
-                ex.printStackTrace();
+                Thread.currentThread().interrupt();
                 break;
             }
         }
@@ -168,16 +174,20 @@ public class PolarClient {
     }
 
 
-    public Optional<PolarLicenseKey> validateLicenseKey(String apiKey) {
-        if (!isReady())
+    public Optional<PolarLicenseKey> validateLicenseKey(String apiKey) throws PolarUnavailableException {
+        if (!configured)
             return Optional.empty();
 
-        return Optional
-                .ofNullable(licenses.get(apiKey))
-                .or(() -> fetchLicenseKey(apiKey));
+        if (!isReady())
+            throw new PolarUnavailableException("Polar integration is initializing");
+
+        PolarLicenseKey cached = licenses.get(apiKey);
+        if (cached != null) return Optional.of(cached);
+
+        return fetchLicenseKey(apiKey);
     }
 
-    private Optional<PolarLicenseKey> fetchLicenseKey(String apiKey) {
+    private Optional<PolarLicenseKey> fetchLicenseKey(String apiKey) throws PolarUnavailableException {
 
         String apiPath = "/v1/license-keys/validate";
 
@@ -200,13 +210,19 @@ public class PolarClient {
 
             if (rsp.statusCode() == 200) {
                 Map<String, Object> rspDecoded = gson.fromJson(rsp.body(), Map.class);
+                if (rspDecoded == null) {
+                    throw new IOException("Empty Polar license response");
+                }
 
                 String customerId = (String) rspDecoded.get("customer_id");
                 String benefitId = (String) rspDecoded.get("benefit_id");
                 String status = (String) rspDecoded.get("status");
 
+                if (customerId == null || benefitId == null || status == null) {
+                    throw new IOException("Incomplete Polar license response");
+                }
+
                 var licenseKey = new PolarLicenseKey(apiKey, customerId, benefitId, status, Instant.now());
-                licenses.put(apiKey, licenseKey);
 
                 var sub = fetchSubscription(licenseKey);
 
@@ -222,16 +238,22 @@ public class PolarClient {
                     logger.info("No subscription fund for {}", apiKey);
                 }
 
+                licenses.put(apiKey, licenseKey);
                 return Optional.of(licenseKey);
             }
-            else {
-                logger.error("Bad status code form polar API: {} {}", rsp.statusCode(), rsp.body());
+            else if (rsp.statusCode() == 404) {
                 return Optional.empty();
             }
+            else {
+                throw new IOException("Unexpected status from Polar license validation: " + rsp.statusCode());
+            }
 
-        } catch (InterruptedException | IOException ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new PolarUnavailableException("Polar license validation interrupted", ex);
+        } catch (IOException | JsonParseException ex) {
             logger.error("Error communicating with polar API", ex);
-            return Optional.empty();
+            throw new PolarUnavailableException("Polar license validation unavailable", ex);
         }
     }
 

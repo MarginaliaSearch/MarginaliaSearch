@@ -117,8 +117,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(key.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -138,8 +141,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(key.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -171,8 +177,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(key.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -238,8 +247,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(key.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -276,8 +288,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(key.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -301,8 +316,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(apiKeyVal.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -427,8 +445,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(apiKeyVal.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -540,8 +561,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(apiKeyVal.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -636,8 +660,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(apiKeyVal.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -705,8 +732,11 @@ public class ApiV2 implements Extension {
         ApiLicense license;
         try {
             license = licenseService.getLicense(apiKeyVal.value());
-        } catch (LicenseService.NoSuchKeyException | IOException ex) {
+        } catch (LicenseService.NoSuchKeyException ex) {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
+            return "";
+        } catch (IOException ex) {
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 

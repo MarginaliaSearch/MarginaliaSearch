@@ -70,7 +70,7 @@ public class ApiV1 implements Extension {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
             return "";
         } catch (IOException e) {
-            ctx.setResponseCode(StatusCode.SERVER_ERROR_CODE);
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
@@ -100,7 +100,7 @@ public class ApiV1 implements Extension {
             ctx.setResponseCode(StatusCode.UNAUTHORIZED);
             return "";
         } catch (IOException ex) {
-            ctx.setResponseCode(StatusCode.BAD_REQUEST);
+            ctx.setResponseCode(StatusCode.SERVICE_UNAVAILABLE);
             return "";
         }
 
