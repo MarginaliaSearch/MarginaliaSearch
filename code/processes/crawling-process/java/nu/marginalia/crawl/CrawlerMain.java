@@ -60,6 +60,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
+import javax.sql.DataSource;
 
 import static nu.marginalia.mqapi.ProcessInboxNames.CRAWLER_INBOX;
 import static nu.marginalia.slop.SlopCrawlDataRecord.convertWarc;
@@ -250,36 +251,15 @@ public class CrawlerMain extends ProcessMainClass {
     /** Load the domains assigned to this node that should be crawled, dropping blacklisted and
      * unreachable ones.
      */
-    private DomainsToCrawl loadDomainsToCrawl(NodeProfile profile) throws SQLException {
+    private DomainsToCrawl loadDomainsToCrawl(NodeProfile profile) throws SQLException, InterruptedException {
         logger.info("Loading domains to be crawled");
+
+        claimDomains(dataSource, profile);
 
         List<CrawlSpecRecord> crawlSpecRecords = new ArrayList<>();
         List<EdgeDomain> domainsToCrawl = new ArrayList<>();
 
         try (var conn = dataSource.getConnection()) {
-            // Claim unassigned domains for this node now, before crawling, so that concurrent crawl runs
-            // don't race to crawl the same domain.
-            if (profile.isWideDomains()) {
-                try (var stmt = conn.prepareStatement("""
-                        UPDATE EC_DOMAIN SET NODE_AFFINITY=?
-                        WHERE NODE_AFFINITY=0 AND DOMAIN_TOP IN (SELECT DOMAIN_TOP FROM WIDE_DOMAIN_ROOTS)
-                        """))
-                {
-                    stmt.setInt(1, node);
-                    stmt.executeUpdate();
-                }
-            }
-            else {
-                try (var stmt = conn.prepareStatement("""
-                        UPDATE EC_DOMAIN SET NODE_AFFINITY=?
-                        WHERE NODE_AFFINITY=0 AND DOMAIN_TOP NOT IN (SELECT DOMAIN_TOP FROM WIDE_DOMAIN_ROOTS)
-                        """))
-                {
-                    stmt.setInt(1, node);
-                    stmt.executeUpdate();
-                }
-            }
-
             IntArrayList domainIds = new IntArrayList(100_000);
 
             try (var query = conn.prepareStatement("""
@@ -323,6 +303,52 @@ public class CrawlerMain extends ProcessMainClass {
         }
 
         return new DomainsToCrawl(domainsToCrawl, crawlSpecRecords);
+    }
+
+    /** Claim unassigned domains before crawling, so concurrent crawl runs don't race to crawl
+     * the same domain.
+     */
+    void claimDomains(DataSource dataSource, NodeProfile profile)
+            throws SQLException, InterruptedException {
+
+        final String updateSql;
+
+        if (profile.isWideDomains()) {
+            updateSql = """
+                UPDATE EC_DOMAIN SET NODE_AFFINITY=?
+                WHERE NODE_AFFINITY=0 AND DOMAIN_TOP IN (SELECT DOMAIN_TOP FROM WIDE_DOMAIN_ROOTS)
+                """;
+        }
+        else {
+            updateSql = """
+                UPDATE EC_DOMAIN SET NODE_AFFINITY=?
+                WHERE NODE_AFFINITY=0 AND DOMAIN_TOP NOT IN (SELECT DOMAIN_TOP FROM WIDE_DOMAIN_ROOTS)
+                """;
+        }
+
+        for (int attempts = 1;; attempts++) {
+            try (var conn = dataSource.getConnection();
+                 var stmt = conn.prepareStatement(updateSql)) {
+                stmt.setInt(1, node);
+                stmt.executeUpdate();
+                return;
+            }
+            catch (SQLException ex) {
+                // MariaDB ER_LOCK_WAIT_TIMEOUT and ER_LOCK_DEADLOCK are transient contention.
+                if (ex.getErrorCode() != 1205 && ex.getErrorCode() != 1213) {
+                    throw ex;
+                }
+
+                if (attempts > 25) { // Give up eventually
+                    throw new SQLException("Failed to claim domains after multiple attempts at acquiring a lock", ex);
+                }
+
+                eventLog.logEvent("CRAWLER", "Retrying domain claim query, attempts: " + attempts);
+                Thread.sleep(Duration.ofMinutes(3));
+            }
+        }
+
+
     }
 
     /** Populate {@link #availabilityData} for the given domain ids from the ping subsystem, so that
